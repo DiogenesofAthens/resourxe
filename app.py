@@ -13,7 +13,6 @@ from pydantic import BaseModel, Field
 import uvicorn
 
 from engine import scorer
-import leads
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -90,24 +89,6 @@ def llms():
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
-
-
-class LeadRequest(BaseModel):
-    email: str
-    company: str = ""
-    use_case: str = ""
-
-
-@app.post("/api/lead")
-def lead(req: LeadRequest):
-    if not leads.is_valid_email(req.email.strip().lower()):
-        raise HTTPException(status_code=400, detail="Invalid email address")
-    try:
-        leads.send_lead(req.email.strip().lower(), req.company.strip(), req.use_case.strip())
-    except Exception as exc:
-        print(f"[lead] send failed: {exc}")
-        raise HTTPException(status_code=500, detail=f"Failed to submit ({str(exc)[:200]})")
-    return {"ok": True}
 
 
 @app.post("/api/query")
