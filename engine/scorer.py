@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import sys
 import time
@@ -9,13 +10,16 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from engine import vast, lambda_labs, runpod, watttime
 
+logger = logging.getLogger(__name__)
+
 
 def score(instances: list[dict], carbon_weight: float = 0.5) -> list[dict]:
     """
     Enrich instances with carbon data and return them sorted by composite score.
 
     carbon_weight: 0.0 = rank by price only, 1.0 = rank by carbon only, 0.5 = balanced.
-    Instances without WattTime coverage receive a neutral carbon score of 0.5.
+    Instances without WattTime coverage, or whose carbon lookup fails, receive
+    a neutral carbon score of 0.5.
     """
     if not 0.0 <= carbon_weight <= 1.0:
         raise ValueError("carbon_weight must be between 0.0 and 1.0")
@@ -27,12 +31,27 @@ def score(instances: list[dict], carbon_weight: float = 0.5) -> list[dict]:
         if inst["location"] not in ("unknown", None)
     }
 
+    # Log in once up front: if WattTime is down or unconfigured, skip the
+    # per-location lookups (each costs a Nominatim call and a 1 s sleep).
+    carbon_available = bool(unique_locations)
+    if carbon_available:
+        try:
+            watttime.get_token()
+        except Exception as exc:
+            logger.warning("WattTime unavailable, using neutral carbon scores: %s", exc)
+            carbon_available = False
+
     carbon_map: dict[str, float | None] = {}
-    for i, loc in enumerate(unique_locations):
-        if i > 0:
-            time.sleep(1)  # Nominatim rate limit
-        result = watttime.get_carbon_index(loc)
-        carbon_map[loc] = result["percent"] if result else None
+    if carbon_available:
+        for i, loc in enumerate(unique_locations):
+            if i > 0:
+                time.sleep(1)  # Nominatim rate limit
+            try:
+                result = watttime.get_carbon_index(loc)
+            except Exception as exc:
+                logger.warning("Carbon lookup failed for %r, using neutral score: %s", loc, exc)
+                result = None
+            carbon_map[loc] = result["percent"] if result else None
 
     for inst in instances:
         carbon = carbon_map.get(inst["location"])
@@ -107,10 +126,7 @@ def fetch_and_score(
         )
 
     if errors:
-        import logging
-        logging.getLogger(__name__).warning(
-            "Some providers failed (others succeeded): %s", "; ".join(errors)
-        )
+        logger.warning("Some providers failed (others succeeded): %s", "; ".join(errors))
 
     return score(instances, carbon_weight=carbon_weight)
 

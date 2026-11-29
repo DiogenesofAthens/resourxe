@@ -49,7 +49,7 @@ The engine is built as independent provider modules that each expose a normalize
 - Key raw fields: `gpu_name`, `dph_total`, `num_gpus`, `geolocation`, `reliability2`
 
 **`engine/watttime.py`** — Carbon intensity integration
-- Auth: POST `/login` with HTTP Basic → JWT token, cached in-process for 29 min
+- Auth: GET `/login` with HTTP Basic → JWT token, cached in-process for 29 min (POST returns 404)
 - Pipeline for a location string: `geocode()` → `get_region()` → `get_signal_index()`
 - Geocoding uses OpenStreetMap Nominatim (no key required); respect 1 req/s rate limit
 - Region lookup: `GET /v3/region-from-loc` (not `/v3/region` — that path redirects to docs)
@@ -60,7 +60,7 @@ The engine is built as independent provider modules that each expose a normalize
 **`engine/scorer.py`** — combines provider records with carbon data into a ranked list
 - Deduplicates locations before hitting Nominatim (avoids redundant API calls and respects rate limit)
 - Min-max normalizes price and carbon independently across the result set
-- Instances without WattTime coverage get a neutral `carbon_score` of 0.5
+- Instances without WattTime coverage, or whose carbon lookup fails, get a neutral `carbon_score` of 0.5
 - `composite_score = (1 - carbon_weight) * price_score + carbon_weight * carbon_score`
 - Exposes `score(instances, carbon_weight)` and `fetch_and_score(limit, carbon_weight)`
 

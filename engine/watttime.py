@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import base64
 import os
 import time
 
@@ -18,16 +17,20 @@ _token: str | None = None
 _token_expiry: float = 0.0
 
 
-def _get_token() -> str:
+def is_configured() -> bool:
+    return bool(_USERNAME and _PASSWORD)
+
+
+def get_token() -> str:
+    """Return a cached WattTime token, logging in (GET /login, HTTP Basic) when needed."""
     global _token, _token_expiry
     if _token and time.time() < _token_expiry:
         return _token
-    if not _USERNAME or not _PASSWORD:
+    if not is_configured():
         raise RuntimeError("WATTTIME_USERNAME / WATTTIME_PASSWORD not set in environment")
-    credentials = base64.b64encode(f"{_USERNAME}:{_PASSWORD}".encode()).decode()
-    resp = requests.post(
+    resp = requests.get(
         f"{_BASE_URL}/login",
-        headers={"Authorization": f"Basic {credentials}"},
+        auth=(_USERNAME, _PASSWORD),
         timeout=10,
     )
     resp.raise_for_status()
@@ -37,7 +40,7 @@ def _get_token() -> str:
 
 
 def _headers() -> dict:
-    return {"Authorization": f"Bearer {_get_token()}"}
+    return {"Authorization": f"Bearer {get_token()}"}
 
 
 def geocode(location_str: str) -> tuple[float, float] | None:
