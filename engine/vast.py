@@ -10,6 +10,10 @@ _API_KEY = os.getenv("VAST_API_KEY")
 _BASE_URL = "https://cloud.vast.ai/api/v0"
 
 
+def is_configured() -> bool:
+    return bool(_API_KEY)
+
+
 def fetch_instances(limit: int = 50) -> list[dict]:
     """Return available Vast.ai GPU instances ordered by price ascending."""
     if not _API_KEY:

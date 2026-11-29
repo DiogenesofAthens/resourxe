@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from engine import scorer
+from engine import scorer, vast, watttime
 
 app = FastAPI(title="ResourXe")
 logger = logging.getLogger("resourxe")
@@ -41,7 +41,12 @@ class QueryRequest(BaseModel):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok"}
+    # Report which upstreams have credentials, never the credentials themselves
+    return {
+        "status": "ok",
+        "vast_configured": vast.is_configured(),
+        "watttime_configured": watttime.is_configured(),
+    }
 
 
 @app.post("/api/query")

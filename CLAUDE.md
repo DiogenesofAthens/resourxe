@@ -67,7 +67,7 @@ The engine is built as independent provider modules that each expose a normalize
 **`app.py`** — FastAPI web app (entry point)
 - `GET /` — serves `static/index.html`
 - `POST /api/query` — accepts `{carbon_weight, limit, top_n}`, returns ranked results (strips `raw` field)
-- `GET /api/health` — health check
+- `GET /api/health` — health check: `{status, vast_configured, watttime_configured}` (booleans only, no secrets)
 - Run with `python3 app.py`; hot-reloads on file changes
 
 **`static/index.html`** — single-page frontend (Tailwind CSS via CDN, vanilla JS)

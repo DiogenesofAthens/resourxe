@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import uvicorn
 
-from engine import scorer
+from engine import scorer, vast, watttime
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -90,7 +90,12 @@ def llms():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok"}
+    # Report which upstreams have credentials, never the credentials themselves
+    return {
+        "status": "ok",
+        "vast_configured": vast.is_configured(),
+        "watttime_configured": watttime.is_configured(),
+    }
 
 
 @app.post("/api/query")
