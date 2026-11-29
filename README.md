@@ -18,8 +18,8 @@ Current providers:
 
 ## Tech Stack
 
-- **Python 3.9** — modular provider architecture
-- **Flask** — web application and API
+- **Python 3.12** — modular provider architecture
+- **FastAPI** — web application and API
 - **Vast.ai API** — GPU instance availability and pricing
 - **WattTime API** — real-time grid carbon intensity
 
@@ -60,7 +60,7 @@ engine/
   vast.py       — Vast.ai integration: queries rentable GPU instances
   watttime.py   — WattTime integration: fetches carbon intensity by location
   scorer.py     — Composite scorer: blends price rank and carbon index
-app.py          — Flask web app and API
+app.py          — FastAPI web app and API
 ```
 
 ---
