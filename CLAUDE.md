@@ -43,7 +43,7 @@ The engine is built as independent provider modules that each expose a normalize
 ```
 
 **`engine/vast.py`** — Vast.ai integration
-- Auth: API key as `?api_key=` query param
+- Auth: API key in an `Authorization: Bearer` header (never in the URL: HTTPError messages include the URL)
 - Endpoint: `GET https://cloud.vast.ai/api/v0/bundles/` (note: v0, not v1 — v1 returns 404)
 - Filter query passed as JSON-serialized `q` param; filters to rentable+not-rented, orders by `dph_total` asc
 - Key raw fields: `gpu_name`, `dph_total`, `num_gpus`, `geolocation`, `reliability2`

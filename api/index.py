@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import sys
 
@@ -11,6 +12,7 @@ from pydantic import BaseModel, Field
 from engine import scorer
 
 app = FastAPI(title="ResourXe")
+logger = logging.getLogger("resourxe")
 
 # ---------------------------------------------------------------------------
 # Demo dataset — real-world-representative snapshot cached May 2026
@@ -50,7 +52,10 @@ def query(req: QueryRequest):
     try:
         results = scorer.fetch_and_score(limit=req.limit, carbon_weight=req.carbon_weight)
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        # Never echo upstream error text to the caller; it can include
+        # provider URLs. Log it (redacted) server-side instead.
+        logger.error("Live query failed: %s", scorer.redact_secrets(str(exc)))
+        raise HTTPException(status_code=502, detail="Upstream provider error. Try Demo mode.")
 
     clean = []
     for r in results[: req.top_n]:

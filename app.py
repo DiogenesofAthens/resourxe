@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import sys
 from typing import List, Optional
@@ -17,6 +18,7 @@ from engine import scorer
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
 app = FastAPI(title="ResourXe")
+logger = logging.getLogger("resourxe")
 
 # ---------------------------------------------------------------------------
 # Demo dataset — real-world-representative snapshot cached May 2026
@@ -103,7 +105,10 @@ def query(req: QueryRequest):
             providers=req.providers,
         )
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        # Never echo upstream error text to the caller; it can include
+        # provider URLs. Log it (redacted) server-side instead.
+        logger.error("Live query failed: %s", scorer.redact_secrets(str(exc)))
+        raise HTTPException(status_code=502, detail="Upstream provider error. Try Demo mode.")
 
     clean = []
     for r in results[: req.top_n]:

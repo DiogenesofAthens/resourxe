@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import sys
 import time
 
@@ -11,6 +12,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from engine import vast, lambda_labs, runpod, watttime
 
 logger = logging.getLogger(__name__)
+
+_API_KEY_RE = re.compile(r"(api[_-]?key=)[^&\s'\"]+", re.IGNORECASE)
+
+
+def redact_secrets(text: str) -> str:
+    """Mask api_key=... values that upstream error messages can carry in URLs."""
+    return _API_KEY_RE.sub(r"\1[REDACTED]", text)
 
 
 def score(instances: list[dict], carbon_weight: float = 0.5) -> list[dict]:
@@ -106,19 +114,19 @@ def fetch_and_score(
         try:
             instances.extend(vast.fetch_instances(limit=limit))
         except Exception as exc:
-            errors.append(f"vast: {exc}")
+            errors.append(f"vast: {redact_secrets(str(exc))}")
 
     if "lambda" in providers:
         try:
             instances.extend(lambda_labs.fetch_instances(limit=limit))
         except Exception as exc:
-            errors.append(f"lambda: {exc}")
+            errors.append(f"lambda: {redact_secrets(str(exc))}")
 
     if "runpod" in providers:
         try:
             instances.extend(runpod.fetch_instances(limit=limit))
         except Exception as exc:
-            errors.append(f"runpod: {exc}")
+            errors.append(f"runpod: {redact_secrets(str(exc))}")
 
     if not instances:
         raise RuntimeError(

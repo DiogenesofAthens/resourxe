@@ -2,7 +2,7 @@
 RunPod GPU cloud integration.
 
 Docs: https://docs.runpod.io/sdks/graphql/overview
-Auth: API key passed as query param: ?api_key=<key>
+Auth: API key in an Authorization: Bearer <key> header (kept out of the URL)
 
 RunPod exposes two pricing tiers per GPU type:
   - On-demand (secure cloud):  uninterruptablePrice (USD/hr)
@@ -68,7 +68,7 @@ def fetch_instances(limit: int = 50) -> list[dict]:
 
     resp = requests.post(
         _GQL_URL,
-        params={"api_key": _API_KEY},
+        headers={"Authorization": f"Bearer {_API_KEY}"},
         json={"query": _GPU_TYPES_QUERY},
         timeout=20,
     )

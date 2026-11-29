@@ -22,9 +22,12 @@ def fetch_instances(limit: int = 50) -> list[dict]:
         "limit": limit,
     }
 
+    # Key goes in a header, not the URL: requests puts the full URL in
+    # HTTPError messages, which reach logs and error responses.
     resp = requests.get(
         f"{_BASE_URL}/bundles/",
-        params={"q": json.dumps(query), "api_key": _API_KEY},
+        params={"q": json.dumps(query)},
+        headers={"Authorization": f"Bearer {_API_KEY}"},
         timeout=15,
     )
     resp.raise_for_status()
