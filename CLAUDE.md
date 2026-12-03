@@ -50,15 +50,17 @@ The engine is built as independent provider modules that each expose a normalize
 
 **`engine/watttime.py`** — Carbon intensity integration
 - Auth: GET `/login` with HTTP Basic → JWT token, cached in-process for 29 min (POST returns 404)
-- Pipeline for a location string: `geocode()` → `get_region()` → `get_signal_index()`
-- Geocoding uses OpenStreetMap Nominatim (no key required); respect 1 req/s rate limit
+- Pipeline for a location string: `get_coords()` → `get_region()` → `get_signal_index()`
+- Coordinates come from the table in `engine/geocodes.py`; a location missing there is geocoded live via OpenStreetMap Nominatim (no key required), which `geocode()` rate-limits to 1 req/s, then cached for the process
+- Caches in-process: token 29 min, coordinates and regions for the process's life, signal index 60 s; every call has a 5 s timeout
 - Region lookup: `GET /v3/region-from-loc` (not `/v3/region` — that path redirects to docs)
 - Signal index: `GET /v3/signal-index` returns `value` 0–100 percentile, **lower = cleaner**
 - Free tier covers real-time signal index only; historical and raw MOER require paid tier
 - Returns `None` for locations outside WattTime coverage (graceful degradation expected)
 
 **`engine/scorer.py`** — combines provider records with carbon data into a ranked list
-- Deduplicates locations before hitting Nominatim (avoids redundant API calls and respects rate limit)
+- Deduplicates locations, looks up their regions in parallel, then each distinct region's signal index once (8 workers; WattTime allows 6,000 data requests/min)
+- All of a query's WattTime calls share a 6 s budget; lookups still running then get the neutral score, so a slow WattTime can't stall the query
 - Min-max normalizes price and carbon independently across the result set
 - Instances without WattTime coverage, or whose carbon lookup fails, get a neutral `carbon_score` of 0.5
 - `composite_score = (1 - carbon_weight) * price_score + carbon_weight * carbon_score`
@@ -72,7 +74,7 @@ The engine is built as independent provider modules that each expose a normalize
 
 **`static/index.html`** — single-page frontend (Tailwind CSS via CDN, vanilla JS)
 - Slider controls `carbon_weight` 0–1; sends POST to `/api/query`
-- Animated loading steps with timed labels that mirror the actual query pipeline duration (~30–40 s)
+- Animated loading steps with timed labels, timed for the old ~30–40 s pipeline; a query now returns in ~1–3 s, so only the first steps show
 - Color-coded carbon badge: green &lt;34, yellow 34–66, red &gt;66
 
 ## Environment

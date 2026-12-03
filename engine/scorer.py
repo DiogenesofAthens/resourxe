@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor, wait
 
 # Allow running as a script from the project root or directly
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -14,6 +15,12 @@ from engine import vast, lambda_labs, runpod, watttime
 logger = logging.getLogger(__name__)
 
 _API_KEY_RE = re.compile(r"(api[_-]?key=)[^&\s'\"]+", re.IGNORECASE)
+
+# Carbon lookups run in parallel, well inside WattTime's limit (6,000 data
+# requests a minute). Whatever hasn't answered when the budget runs out gets
+# a neutral carbon score rather than holding up the whole query.
+_CARBON_WORKERS = 8
+_CARBON_BUDGET = 6.0  # seconds for all of a query's WattTime calls, login included
 
 
 def redact_secrets(text: str) -> str:
@@ -32,7 +39,7 @@ def score(instances: list[dict], carbon_weight: float = 0.5) -> list[dict]:
     if not 0.0 <= carbon_weight <= 1.0:
         raise ValueError("carbon_weight must be between 0.0 and 1.0")
 
-    # Deduplicate locations before hitting Nominatim (1 req/s limit)
+    # Deduplicate locations: each one costs a WattTime region lookup
     unique_locations = {
         inst["location"]
         for inst in instances
@@ -40,7 +47,8 @@ def score(instances: list[dict], carbon_weight: float = 0.5) -> list[dict]:
     }
 
     # Log in once up front: if WattTime is down or unconfigured, skip the
-    # per-location lookups (each costs a Nominatim call and a 1 s sleep).
+    # per-location lookups.
+    deadline = time.time() + _CARBON_BUDGET
     carbon_available = bool(unique_locations)
     if carbon_available:
         try:
@@ -51,14 +59,17 @@ def score(instances: list[dict], carbon_weight: float = 0.5) -> list[dict]:
 
     carbon_map: dict[str, float | None] = {}
     if carbon_available:
-        for i, loc in enumerate(unique_locations):
-            if i > 0:
-                time.sleep(1)  # Nominatim rate limit
-            try:
-                result = watttime.get_carbon_index(loc)
-            except Exception as exc:
-                logger.warning("Carbon lookup failed for %r, using neutral score: %s", loc, exc)
-                result = None
+        pool = ThreadPoolExecutor(max_workers=_CARBON_WORKERS)
+        try:
+            regions = _lookup_all(watttime.get_location_region, unique_locations, pool, deadline)
+            # Many locations share a grid region: fetch each region's signal once
+            region_set = {r for r in regions.values() if r}
+            signals = _lookup_all(watttime.get_signal_index, region_set, pool, deadline)
+        finally:
+            # Don't wait on lookups that missed the deadline
+            pool.shutdown(wait=False, cancel_futures=True)
+        for loc, region in regions.items():
+            result = signals.get(region) if region else None
             carbon_map[loc] = result["percent"] if result else None
 
     for inst in instances:
@@ -91,6 +102,25 @@ def score(instances: list[dict], carbon_weight: float = 0.5) -> list[dict]:
         )
 
     return sorted(instances, key=lambda x: x["composite_score"])
+
+
+def _lookup_all(fn, keys, pool: ThreadPoolExecutor, deadline: float) -> dict:
+    """Run fn(key) for every key on the pool; failures and late answers map to None."""
+    futures = {key: pool.submit(fn, key) for key in keys}
+    wait(futures.values(), timeout=max(0.0, deadline - time.time()))
+    results = {}
+    for key, future in futures.items():
+        if not future.done():
+            logger.warning("Carbon lookup for %r timed out, using neutral score", key)
+            results[key] = None
+        elif future.exception():
+            logger.warning(
+                "Carbon lookup failed for %r, using neutral score: %s", key, future.exception()
+            )
+            results[key] = None
+        else:
+            results[key] = future.result()
+    return results
 
 
 def fetch_and_score(

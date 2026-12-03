@@ -113,7 +113,7 @@ def query(req: QueryRequest):
         # Never echo upstream error text to the caller; it can include
         # provider URLs. Log it (redacted) server-side instead.
         logger.error("Live query failed: %s", scorer.redact_secrets(str(exc)))
-        raise HTTPException(status_code=502, detail="Upstream provider error. Try Demo mode.")
+        raise HTTPException(status_code=502, detail="Upstream provider error. Try again in a minute.")
 
     clean = []
     for r in results[: req.top_n]:
