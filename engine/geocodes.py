@@ -6,9 +6,12 @@ so geocoding a query's ~25 locations live takes 25 s or more.
 Each value is what watttime.geocode() (the app's own Nominatim query)
 returned on Dec 3 2026, for every location seen in Vast.ai offers, all
 50 US states in Vast's "<State>, US" form, and the Lambda Labs / RunPod
-region strings. A location missing here still works: it's geocoded live
-(rate-limited), cached for the life of the process, and logged so it can
-be added.
+region strings. The rows marked "corrected" are the exceptions: there
+Nominatim picks the wrong place for Vast's string, so they hold the
+intended place's coordinates instead.
+
+A location missing here still works: it's geocoded live (rate-limited),
+cached for the life of the process, and logged so it can be added.
 """
 from __future__ import annotations
 
@@ -36,7 +39,7 @@ KNOWN: dict[str, tuple[float, float]] = {
     "California, US": (36.7014631, -118.755997),
     "Cambodia, KH": (11.5347317, 104.9229327),
     "Chicago, Illinois, USA": (41.8755616, -87.6244212),
-    "China, CN": (22.3492361, 114.1857778),
+    "China, CN": (34.5412252, 108.9237067),  # corrected: Nominatim gives Hong Kong
     "Colorado, US": (38.7251776, -105.607716),
     "Connecticut, US": (41.6500201, -72.7342163),
     "Croatia, HR": (45.8130967, 15.9772795),
@@ -59,7 +62,7 @@ KNOWN: dict[str, tuple[float, float]] = {
     "Hebei, CN": (39.0000001, 116.0),
     "Henan, CN": (34.0000001, 113.9999999),
     "Hong Kong, HK": (22.2818333, 114.1582831),
-    "Hubei, CN": (39.0000001, 116.0),
+    "Hubei, CN": (31.2, 112.3),  # corrected: Nominatim gives Hebei
     "Hungary, HU": (47.3143094, 18.5461282),
     "Iceland, IS": (64.9663748, -18.4504182),
     "Idaho, US": (43.6447642, -114.015407),
@@ -122,7 +125,7 @@ KNOWN: dict[str, tuple[float, float]] = {
     "Singapore, SG": (1.2899175, 103.8519072),
     "Slovakia, SK": (49.2196821, 18.7396517),
     "Slovenia, SI": (46.0516652, 14.501181),
-    "South Africa, ZA": (-46.7775733, 37.7910321),
+    "South Africa, ZA": (-28.8166236, 24.991639),  # corrected: Nominatim gives its sub-Antarctic EEZ
     "South Carolina, US": (33.6874388, -80.4363743),
     "South Dakota, US": (44.6471761, -100.348761),
     "South Korea, KR": (37.5666791, 126.9782914),
@@ -134,18 +137,19 @@ KNOWN: dict[str, tuple[float, float]] = {
     "Tennessee, US": (35.7730076, -86.2820081),
     "Texas, US": (31.2638905, -98.5456116),
     "Thailand, TH": (13.7524938, 100.4935089),
-    "The Netherlands, NL": (12.1176488, -68.9309263),
+    "The Netherlands, NL": (52.2434979, 5.6343227),  # corrected: Nominatim gives Curaçao
+    "Tomskaya oblast', RU": (58.6, 82.5),  # corrected: Nominatim gives a museum in Kemerovo Oblast
     "Türkiye, TR": (41.0020154, 29.110647),
     "Ukraine, UA": (50.4485578, 30.5271623),
     "United Arab Emirates, AE": (25.2647227, 55.2924146),
     "United Kingdom, GB": (52.5310214, -1.2649062),
-    "United States, US": (17.789187, -64.7080574),
+    "United States, US": (39.7837304, -100.445882),  # corrected: Nominatim gives the US Virgin Islands
     "Utah, US": (39.4225192, -111.714358),
     "Venezuela, VE": (9.8910697, -72.087479),
     "Vermont, US": (44.5990718, -72.5002608),
     "Vietnam, VN": (21.0257605, 105.8130654),
     "Virginia, US": (37.1232245, -78.4927721),
-    "Washington, US": (38.8950982, -77.0363849),
+    "Washington, US": (47.2868352, -120.212613),  # corrected: Nominatim gives Washington, DC
     "West Virginia, US": (38.4758406, -80.8408415),
     "Wisconsin, US": (44.4308975, -89.6884637),
     "Wyoming, US": (43.1700264, -107.568534),
