@@ -74,7 +74,7 @@ The engine is built as independent provider modules that each expose a normalize
 
 **`static/index.html`** — single-page frontend (Tailwind CSS via CDN, vanilla JS)
 - Slider controls `carbon_weight` 0–1; sends POST to `/api/query`
-- Animated loading steps with timed labels, timed for the old ~30–40 s pipeline; a query now returns in ~1–3 s, so only the first steps show
+- Animated loading steps with timed labels, paced to the ~1–3 s query (all five show by 2 s); results replace them as soon as the response arrives, never held for the animation
 - Color-coded carbon badge: green &lt;34, yellow 34–66, red &gt;66
 
 ## Environment

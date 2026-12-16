@@ -204,12 +204,16 @@
   updateLabel();
 
   // ── Loading steps ─────────────────────────────────────────────────────────
+  // Paced to the live query (~1 s warm, ~2-3 s cold): Vast.ai answers in
+  // about 0.5 s, coordinates come from a table, and WattTime takes most of
+  // the rest. The steps are only a guide; results replace them the moment
+  // the response arrives, so a fast query shows just the first few.
   const STEPS = [
-    { text: 'Querying Vast.ai for available GPU instances…',    ms:  0 },
-    { text: 'Filtering to rentable, unoccupied machines…',      ms: 3000 },
-    { text: 'Geocoding server locations via OpenStreetMap…',    ms: 7000 },
-    { text: 'Fetching live carbon intensity from WattTime…',    ms: 14000 },
-    { text: 'Scoring and ranking results…',                     ms: 34000 },
+    { text: 'Querying Vast.ai for available GPU instances…',    ms:    0 },
+    { text: 'Filtering to rentable, unoccupied machines…',      ms:  500 },
+    { text: 'Geocoding server locations via OpenStreetMap…',    ms:  700 },
+    { text: 'Fetching live carbon intensity from WattTime…',    ms:  900 },
+    { text: 'Scoring and ranking results…',                     ms: 2000 },
   ];
 
   let stepTimers = [];
