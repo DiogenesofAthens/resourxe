@@ -145,14 +145,15 @@
     const v = parseFloat(weightInput.value);
     const pct = Math.round(v * 100);
     const costPct = 100 - pct;
+
+    // Update track gradient first: the labels below return early
+    const pos = v * 100;
+    weightInput.style.background = `linear-gradient(to right, #22c55e 0%, #22c55e ${pos}%, #475569 ${pos}%, #475569 100%)`;
+
     if (pct === 0) { weightLabel.textContent = 'Price only — ignore carbon'; return; }
     if (pct === 100) { weightLabel.textContent = 'Carbon only — ignore price'; return; }
     if (pct === 50) { weightLabel.textContent = 'Balanced — 50% cost · 50% carbon'; return; }
     weightLabel.textContent = `${costPct}% cost · ${pct}% carbon`;
-
-    // Update track gradient
-    const pos = v * 100;
-    weightInput.style.background = `linear-gradient(to right, #22c55e 0%, #22c55e ${pos}%, #475569 ${pos}%, #475569 100%)`;
   }
   weightInput.addEventListener('input', updateLabel);
   updateLabel();
@@ -285,6 +286,14 @@
     }
   }
 
+  // ── Escape provider text ──────────────────────────────────────────────────
+  // GPU names and locations come from marketplace hosts. Escape anything from
+  // the API before it goes into innerHTML.
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
   // ── Render results ────────────────────────────────────────────────────────
   function renderResults(data) {
     document.getElementById('loading').classList.add('hidden');
@@ -307,13 +316,13 @@
       const tr = document.createElement('tr');
       tr.className = 'hover:bg-slate-900/60 transition-colors duration-100';
       tr.innerHTML = `
-        <td class="px-5 py-4 text-slate-600 mono text-xs">${r.rank}</td>
-        <td class="px-5 py-4 font-medium">${r.gpu_model}</td>
+        <td class="px-5 py-4 text-slate-600 mono text-xs">${esc(r.rank)}</td>
+        <td class="px-5 py-4 font-medium">${esc(r.gpu_model)}</td>
         <td class="px-5 py-4 text-right mono text-green-400 font-medium">$${r.price_per_hour.toFixed(4)}</td>
         ${carbonCell(r.carbon_index)}
         <td class="px-5 py-4 text-right mono text-slate-400">${r.composite_score.toFixed(3)}</td>
-        <td class="px-5 py-4 text-slate-400 text-xs">${r.location}</td>
-        <td class="px-5 py-4 text-center text-slate-500 mono text-xs">${r.available_units}</td>
+        <td class="px-5 py-4 text-slate-400 text-xs">${esc(r.location)}</td>
+        <td class="px-5 py-4 text-center text-slate-500 mono text-xs">${esc(r.available_units)}</td>
       `;
       tbody.appendChild(tr);
     });
