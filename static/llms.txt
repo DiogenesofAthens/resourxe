@@ -7,7 +7,7 @@
 ResourXe is a GPU compute routing engine that helps AI/ML practitioners find the optimal cloud GPU instance by scoring available machines across two dimensions:
 
 1. **Price** — live rental cost per hour from Vast.ai
-2. **Carbon intensity** — real-time grid carbon intensity (g CO₂/kWh) at each server's physical location, sourced from WattTime
+2. **Carbon intensity** — real-time grid carbon intensity (a 0–100 percentile) at each server's physical location, sourced from WattTime
 
 Users control the weighting between cost and carbon with a single slider (0 = cheapest only, 1 = greenest only, 0.5 = balanced). The engine returns a ranked list of instances.
 
@@ -20,7 +20,7 @@ Users control the weighting between cost and carbon with a single slider (0 = ch
 5. Compute `composite_score = (1 - carbon_weight) × price_score + carbon_weight × carbon_score`
 6. Return top N instances sorted by composite score
 
-Carbon percentile interpretation: 0 = cleanest grid (~20 g CO₂/kWh), 100 = dirtiest (~700 g CO₂/kWh). US average is roughly 400 g CO₂/kWh.
+Carbon percentile interpretation: 0 = cleanest, 100 = dirtiest. It is a relative index, not a measurement in g CO₂/kWh.
 
 ## Architecture
 
