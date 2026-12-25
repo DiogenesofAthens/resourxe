@@ -70,7 +70,7 @@ class QueryRequest(BaseModel):
 
 @app.get("/")
 def index():
-    return FileResponse(os.path.join(_HERE, "static", "index.html"))
+    return FileResponse(os.path.join(_HERE, "public", "index.html"))
 
 
 @app.get("/robots.txt")

@@ -28,7 +28,7 @@ Carbon percentile interpretation: 0 = cleanest grid (~20 g CO₂/kWh), 100 = dir
 - `engine/watttime.py` — WattTime carbon intensity integration
 - `engine/scorer.py` — Composite scoring and ranking
 - `app.py` — FastAPI web server
-- `static/index.html` — Single-page frontend
+- `public/index.html` — Single-page frontend
 
 ## Site
 
