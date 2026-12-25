@@ -92,7 +92,7 @@ The engine is built as independent provider modules that each expose a normalize
 
 ## Deployment
 
-A push to `main` deploys to Vercel (https://resourxe.vercel.app). There is no `vercel.json`: Vercel detects `app.py` and routes requests to it, so API changes belong there. `api/index.py` is an older duplicate of the API without the `providers` filter; the live site doesn't answer from it. Don't add a rewrite to `/api/index`: the old one made every `/api` call return 404.
+A push to `main` deploys to Vercel (https://resourxe.vercel.app). There is no `vercel.json`: Vercel detects `app.py` and routes requests to it, so API changes belong there. Don't add an `api/` folder or a rewrite to `/api/index`: an old duplicate there drifted from `app.py`, and the rewrite made every `/api` call return 404.
 
 ## Environment
 
